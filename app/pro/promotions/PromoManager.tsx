@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { deletePromo, saveMonthly, schedulePromo, sendTest } from "./actions";
+import { deletePromo, launchBlackFriday, saveMonthly, schedulePromo, sendNow, sendTest } from "./actions";
 
 type C = { id: string; discountPct: number; service: string; code: string; dayOfMonth: number; validDays: number; isActive: boolean; sendDate: string | null; endDate: string | null; lastSentAt: string | null; sentCount: number };
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString("fr-BE", { day: "numeric", month: "long", year: "numeric" }) : "");
@@ -31,6 +31,19 @@ export default function PromoManager({ ownerEmail, recipients, monthly, schedule
       </div>
 
       {msg && <p className={`mt-5 rounded-xl px-4 py-3 text-sm ${msg.err ? "bg-red-50 text-red-800" : "bg-green-50 text-green-800"}`}>{msg.t}</p>}
+
+      {/* BLACK FRIDAY */}
+      {!scheduled.some((c) => c.code.startsWith("BLACKFRIDAY") && c.lastSentAt) && (
+        <section className="mt-8 rounded-3xl bg-noir p-6 text-white">
+          <p className="inline-block rounded-full bg-or px-4 py-1 text-xs font-bold tracking-widest text-noir">🖤 BLACK FRIDAY</p>
+          <h2 className="mt-3 font-display text-2xl font-bold">-20 % sur toutes vos prestations</h2>
+          <p className="mt-1 text-sm text-white/70">Code BLACKFRIDAY20, valable jusqu’au 1er décembre. L’email part tout de suite à vos {recipients} clientes.</p>
+          <button className={`${btn} mt-5`} disabled={busy || recipients === 0}
+            onClick={() => { if (window.confirm(`Envoyer la promo Black Friday maintenant à vos ${recipients} clientes ?`)) run(launchBlackFriday()); }}>
+            {busy ? "Envoi en cours…" : `🖤 Envoyer à mes ${recipients} clientes`}
+          </button>
+        </section>
+      )}
 
       {/* PROMO MENSUELLE */}
       <section className="mt-8 rounded-3xl border border-beige-dark bg-white p-6">
@@ -75,6 +88,7 @@ export default function PromoManager({ ownerEmail, recipients, monthly, schedule
               <div><p className="font-semibold">-{c.discountPct} % sur {c.service} <span className="text-noir/50">· code {c.code}</span></p>
                 <p className="text-sm text-noir/60">{c.lastSentAt ? `✅ Envoyée le ${d(c.lastSentAt)} à ${c.sentCount} clientes` : `⏳ Envoi le ${d(c.sendDate)}`} · valable jusqu’au {d(c.endDate)}</p></div>
               <div className="flex gap-2">
+                {!c.lastSentAt && <button className="text-sm font-semibold text-green-700 hover:underline" disabled={busy} onClick={() => { if (window.confirm(`Envoyer maintenant à vos ${recipients} clientes ?`)) run(sendNow(c.id)); }}>Envoyer maintenant</button>}
                 <button className="text-sm font-semibold text-or-dark hover:underline" disabled={busy} onClick={() => run(sendTest(c.id, testTo))}>Test</button>
                 {!c.lastSentAt && <button className="text-sm font-semibold text-red-700 hover:underline" disabled={busy} onClick={() => run(deletePromo(c.id))}>Supprimer</button>}
               </div>

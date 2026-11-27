@@ -34,15 +34,19 @@ export async function getPromoRecipients(salonId: string) {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 
+export const isBlackFriday = (code: string) => code.startsWith("BLACKFRIDAY");
+
 function promoHtml(o: { salonName: string; salonId: string; firstName: string; pct: number; service: string; code: string; endDate: Date; unsubscribe: string }) {
   const fin = format(o.endDate, "d MMMM yyyy", { locale: fr });
+  const bf = isBlackFriday(o.code);
   const link = `${APP_URL()}/salon/${o.salonId}`;
   return `<!doctype html><html><body style="margin:0;background:#F9F1E4;font-family:Arial,Helvetica,sans-serif;color:#0A0A0A">
   <div style="max-width:520px;margin:0 auto;padding:28px 18px">
     <div style="background:#ffffff;border-radius:20px;padding:30px 24px;text-align:center">
       <p style="margin:0 0 6px;font-size:13px;letter-spacing:2px;color:#B8763A;font-weight:bold">${esc(o.salonName.toUpperCase())}</p>
-      <h1 style="margin:0 0 14px;font-size:34px;line-height:1.1;color:#0A0A0A">🎁 -${o.pct} %<br><span style="font-size:22px">sur ${esc(o.service)}</span></h1>
-      <p style="font-size:16px;line-height:1.6;margin:0 0 18px">Bonjour${o.firstName ? " " + esc(o.firstName) : ""} ✨<br>Vous êtes déjà venue chez nous, et nous vous en remercions ! Pour vous faire plaisir, nous vous offrons une <b>réduction de ${o.pct} %</b> sur ${esc(o.service)}.</p>
+      ${bf ? `<p style="display:inline-block;margin:0 0 12px;background:#0A0A0A;color:#D4A24A;font-weight:bold;letter-spacing:3px;font-size:14px;padding:8px 18px;border-radius:999px">🖤 BLACK FRIDAY</p>` : ""}
+      <h1 style="margin:0 0 14px;font-size:34px;line-height:1.1;color:#0A0A0A">${bf ? "🖤" : "🎁"} -${o.pct} %<br><span style="font-size:22px">sur ${esc(o.service)}</span></h1>
+      <p style="font-size:16px;line-height:1.6;margin:0 0 18px">Bonjour${o.firstName ? " " + esc(o.firstName) : ""} ✨<br>${bf ? "C’est le Black Friday ! Pour l’occasion" : "Vous êtes déjà venue chez nous, et nous vous en remercions ! Pour vous faire plaisir"}, nous vous offrons une <b>réduction de ${o.pct} %</b> sur ${esc(o.service)}.</p>
       <div style="border:2px dashed #D4A24A;border-radius:14px;padding:14px;margin:0 0 18px;background:#FFFBF3">
         <p style="margin:0;font-size:13px;color:#555">Votre code</p>
         <p style="margin:4px 0 0;font-size:26px;font-weight:bold;letter-spacing:3px;color:#B8763A">${esc(o.code)}</p>
@@ -66,7 +70,7 @@ export async function sendCampaign(campaignId: string, onlyTo?: string) {
     return {
       from: `${c.salon.name} via BeautyConnect <offres@mail.misswaxbeautycare.com>`,
       to: r.email,
-      subject: `🎁 -${c.discountPct} % sur ${c.service}, rien que pour vous`,
+      subject: isBlackFriday(c.code) ? `🖤 Black Friday : -${c.discountPct} % sur ${c.service}` : `🎁 -${c.discountPct} % sur ${c.service}, rien que pour vous`,
       html: promoHtml({ salonName: c.salon.name, salonId: c.salonId, firstName: r.firstName, pct: c.discountPct, service: c.service, code: c.code, endDate, unsubscribe }),
       headers: { "List-Unsubscribe": `<${unsubscribe}>` },
     };

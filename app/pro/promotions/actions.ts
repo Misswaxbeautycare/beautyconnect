@@ -53,3 +53,27 @@ export async function sendTest(id: string, to?: string) {
   const r = await sendCampaign(c.id, email);
   return r.error ? { error: r.error } : { ok: `Email de test envoyé à ${email}. Regarde aussi dans tes spams.` };
 }
+
+// Envoie tout de suite une promo programmée à toutes les clientes (sans attendre le cron)
+export async function sendNow(id: string) {
+  const salon = await mySalon(); if (!salon) return { error: "Session expirée." };
+  const c = await prisma.promoCampaign.findFirst({ where: { id, salonId: salon.id } });
+  if (!c) return { error: "Promo introuvable." };
+  if (c.lastSentAt) return { error: "Cette promo a déjà été envoyée." };
+  const r = await sendCampaign(c.id);
+  revalidatePath("/pro/promotions");
+  if (r.error && !r.sent) return { error: r.error };
+  return { ok: `C’est parti ! ${r.sent} cliente${r.sent > 1 ? "s ont" : " a"} reçu la promo.` };
+}
+
+// Black Friday en un clic : -20 % sur toutes les prestations, valable jusqu'au 1er décembre, envoyé tout de suite à toutes les clientes
+export async function launchBlackFriday() {
+  const salon = await mySalon(); if (!salon) return { error: "Session expirée." };
+  const already = await prisma.promoCampaign.findFirst({ where: { salonId: salon.id, code: { startsWith: "BLACKFRIDAY" }, lastSentAt: { not: null }, createdAt: { gte: new Date("2026-11-01") } } });
+  if (already) return { error: "La promo Black Friday a déjà été envoyée à vos clientes." };
+  const c = await prisma.promoCampaign.create({ data: {
+    salonId: salon.id, kind: "PROGRAMMEE", discountPct: 20, code: "BLACKFRIDAY20", service: "toutes nos prestations",
+    sendDate: new Date(), endDate: new Date("2026-12-01T23:59:00+01:00"),
+  } });
+  return sendNow(c.id);
+}

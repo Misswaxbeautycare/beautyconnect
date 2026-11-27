@@ -1,5 +1,5 @@
 // Bandeau défilant en haut de toutes les pages. Pour changer le message, modifie MESSAGE.
-const MESSAGE = "🔥 BLACK FRIDAY le 27 novembre ! Soyez prêtes : des réductions folles arrivent sur toutes nos prestations ✨";
+const MESSAGE = "🖤 BLACK FRIDAY : -20 % sur toutes nos prestations avec le code BLACKFRIDAY20, jusqu’au 1er décembre ✨";
 
 export default function PromoBanner() {
   const items = Array.from({ length: 4 }, (_, i) => (
